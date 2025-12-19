@@ -1,18 +1,18 @@
 import {App, PluginSettingTab, Setting} from "obsidian";
-import MyPlugin from "./main";
+import FolderCopyPlugin from "./main";
 
-export interface MyPluginSettings {
+export interface FolderCopySettings {
 	mySetting: string;
 }
 
-export const DEFAULT_SETTINGS: MyPluginSettings = {
+export const DEFAULT_SETTINGS: FolderCopySettings = {
 	mySetting: 'default'
 }
 
-export class SampleSettingTab extends PluginSettingTab {
-	plugin: MyPlugin;
+export class FolderCopySettingTab extends PluginSettingTab {
+	plugin: FolderCopyPlugin;
 
-	constructor(app: App, plugin: MyPlugin) {
+	constructor(app: App, plugin: FolderCopyPlugin) {
 		super(app, plugin);
 		this.plugin = plugin;
 	}
