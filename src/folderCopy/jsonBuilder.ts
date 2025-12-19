@@ -47,3 +47,22 @@ export function buildOutputWithLinks(
 export function formatOutput(data: FolderStructure | CopyWithLinksResult): string {
     return JSON.stringify(data, null, 2);
 }
+
+const LINK_DELIMITER = '\n\n---\n\n';
+
+export function buildFileWithLinks(
+    content: string,
+    linkedFiles: Map<string, string>
+): string {
+    if (linkedFiles.size === 0) {
+        return content;
+    }
+
+    const parts: string[] = [content];
+
+    for (const [path, linkedContent] of linkedFiles) {
+        parts.push(`# ${path}${LINK_DELIMITER}${linkedContent}`);
+    }
+
+    return parts.join(LINK_DELIMITER);
+}

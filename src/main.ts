@@ -1,4 +1,4 @@
-import { Notice, Plugin, TFolder } from 'obsidian';
+import { Notice, Plugin, TFile, TFolder } from 'obsidian';
 import { DEFAULT_SETTINGS, FolderCopySettings, FolderCopySettingTab } from "./settings";
 import { CopyMode } from './types';
 import {
@@ -8,6 +8,7 @@ import {
     buildNestedStructure,
     buildOutputWithLinks,
     buildSimpleOutput,
+    buildFileWithLinks,
     formatOutput,
     copyToClipboard,
     showCopySuccess,
@@ -20,8 +21,13 @@ export default class FolderCopyPlugin extends Plugin {
     async onload() {
         await this.loadSettings();
 
-        // Register folder context menu
-        registerFolderContextMenu(this, this.app, this.handleFolderCopy.bind(this));
+        // Register context menus for folders and files
+        registerFolderContextMenu(
+            this,
+            this.app,
+            this.handleFolderCopy.bind(this),
+            this.handleFileCopy.bind(this)
+        );
 
         // Settings tab
         this.addSettingTab(new FolderCopySettingTab(this.app, this));
@@ -70,6 +76,41 @@ export default class FolderCopyPlugin extends Plugin {
             }
         } catch (error) {
             console.error('Folder copy error:', error);
+            showCopyError(error instanceof Error ? error.message : 'Unknown error');
+        }
+    }
+
+    async handleFileCopy(file: TFile): Promise<void> {
+        try {
+            // Read file content
+            const content = await this.app.vault.cachedRead(file);
+
+            // Collect linked files
+            const excludePaths = new Set([file.path]);
+            const linkedFiles = await collectLinkedFiles(
+                this.app,
+                [{ content, file }],
+                excludePaths
+            );
+
+            // Build output with links appended
+            const output = buildFileWithLinks(content, linkedFiles);
+
+            // Copy to clipboard
+            const success = await copyToClipboard(output);
+
+            if (success) {
+                const linkedCount = linkedFiles.size;
+                if (linkedCount > 0) {
+                    new Notice(`Copied file + ${linkedCount} linked file${linkedCount !== 1 ? 's' : ''} to clipboard`);
+                } else {
+                    new Notice('Copied file to clipboard');
+                }
+            } else {
+                showCopyError('Could not access clipboard');
+            }
+        } catch (error) {
+            console.error('File copy error:', error);
             showCopyError(error instanceof Error ? error.message : 'Unknown error');
         }
     }
